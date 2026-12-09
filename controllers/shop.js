@@ -14,7 +14,7 @@ const Slideshow = require('../models/slideshow');
 const Testimonial = require('../models/testimonial'); // ✅ Make sure this is imported at the top
 const axios = require('axios'); // ✅ Import axios for HTTP requests
 const { RECAPTCHA_ENABLED } = require('../config/recaptcha');
-const geoip = require('geoip-lite');
+const geoLookup = require('../util/geo');
 
 const cloudinary = require('../util/cloudinaryConfig');
 
@@ -1276,7 +1276,7 @@ exports.postContactUs = async (req, res) => {
         const referrer  = req.get('Referer') || null;
 
         // --- Geo lookup ---
-        const geo = geoip.lookup(ipAddress);
+        const geo = geoLookup.lookup(req, ipAddress);
         const geoLocation = {
             country: geo?.country || null,
             region:  geo?.region  || null,
