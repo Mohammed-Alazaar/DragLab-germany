@@ -9,7 +9,6 @@ const NewsletterSubscriber = require('../models/newsletter');
 // Validate :lang param on every route in this router
 router.param('lang', validateLang);
 
-const geoip = require('geoip-lite');
 
 
 

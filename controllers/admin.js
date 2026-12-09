@@ -2539,7 +2539,7 @@ exports.exportContactUsToPDF = async (req, res) => {
     const OR       = (v) => v || '—';
     const FOOTER_H = 28;
 
-    const fontDir = require('path').resolve(__dirname, '../Front-end/assets/fonts');
+    const fontDir = require('path').resolve(__dirname, '../public/assets/fonts');
 
     const doc = new PDFDocument({ size: 'A4', margin: 50, bufferPages: true });
     res.setHeader('Content-Type', 'application/pdf');
@@ -3471,7 +3471,7 @@ exports.getQuotePdf = async (req, res) => {
     doc.pipe(res);
 
     /* ── Register Unicode fonts (supports Turkish, German, French, etc.) ── */
-    const fontDir = require('path').resolve(__dirname, '../Front-end/assets/fonts');
+    const fontDir = require('path').resolve(__dirname, '../public/assets/fonts');
     doc.registerFont('Regular',  `${fontDir}/Aptos.ttf`);
     doc.registerFont('Bold',     `${fontDir}/Aptos-Bold.ttf`);
     doc.registerFont('SemiBold', `${fontDir}/Aptos-SemiBold.ttf`);
@@ -3921,7 +3921,7 @@ exports.getDistributorApplicationPdf = async (req, res) => {
     res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
     doc.pipe(res);
 
-    const logoPath = path.join(__dirname, '..', 'Front-end', 'assets', 'Imgs', 'logo', 'DragLab-Logo.png');
+    const logoPath = path.join(__dirname, '..', 'public', 'assets', 'Imgs', 'logo', 'DragLab-Logo.png');
     const PRIMARY = '#293C95';
     const DARK    = '#1a2e4a';
     const GRAY    = '#7f8c8d';

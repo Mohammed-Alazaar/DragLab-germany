@@ -22,7 +22,7 @@ const Product = require('../models/product');
 const NewsletterSubscriber = require('../models/newsletter');
 const mongoose = require('mongoose');
 
-const geoip = require('geoip-lite');
+const geoLookup = require('../util/geo');
 
 //shop/getting all products => GET
 router.get('/Products', shopController.getProducts);
@@ -61,7 +61,7 @@ router.post('/subscribe', async (req, res) => {
     const ip =
       req.headers['x-forwarded-for']?.split(',')[0] || req.connection.remoteAddress;
 
-    const geo = geoip.lookup(ip); // e.g., { country: 'US', region: 'CA', city: 'San Francisco', ... }
+    const geo = geoLookup.lookup(req, ip); // e.g., { country: 'US', region: 'CA', city: 'San Francisco', ... }
 
     await NewsletterSubscriber.findOneAndUpdate(
       { email },

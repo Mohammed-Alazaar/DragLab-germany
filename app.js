@@ -212,7 +212,13 @@ const store = new MongoDBStore({
     uri: MONGODB_URI,
     collection: 'sessions',
     expires: 1000 * 60 * 60 * 24 * 7, // auto-expire sessions after 7 days
+}, err => {
+    // Passing a callback stops connect-mongodb-session from throwing an
+    // unhandled rejection (which would crash the server) if MongoDB is unreachable.
+    if (err) console.error('Session store connection error:', err.message);
 });
+// Log session-store connection errors instead of crashing the whole process.
+store.on('error', err => console.error('Session store error:', err));
 
 
 
@@ -228,7 +234,11 @@ const staticpagesRoutes = require('./routes/staticpages');
 const authRoutes = require('./routes/auth');
 const accountRoutes = require('./routes/account');
 const sitemapRoutes = require('./routes/sitemap');
-const accessLogStream = fs.createWriteStream(path.join(__dirname, 'access.log'), { flags: 'a' });
+// Vercel's filesystem is read-only, so log to stdout there (shows in Vercel's Logs tab).
+const isVercel = !!process.env.VERCEL;
+const accessLogStream = isVercel
+    ? process.stdout
+    : fs.createWriteStream(path.join(__dirname, 'access.log'), { flags: 'a' });
 
 app.use(bodyParser.json({ limit: '10mb' }));
 app.use(bodyParser.urlencoded({ limit: '10mb', extended: true }));
@@ -236,9 +246,11 @@ app.use(bodyParser.urlencoded({ limit: '10mb', extended: true }));
 // Static assets with long-term caching (versioned via filenames in production)
 const staticOpts = { maxAge: '7d', etag: true, lastModified: true };
 const immutableOpts = { maxAge: '365d', immutable: true, etag: true };
-app.use('/assets', express.static(path.join(__dirname, 'Front-end', 'assets'), immutableOpts));
-app.use('/css', express.static(path.join(__dirname, 'Front-end', 'css'), staticOpts));
-app.use('/js', express.static(path.join(__dirname, 'Front-end', 'JS'), staticOpts));
+// Static files live in public/ so Vercel can serve them from its CDN
+// (on Vercel, express.static is skipped and public/** is served directly).
+app.use('/assets', express.static(path.join(__dirname, 'public', 'assets'), immutableOpts));
+app.use('/css', express.static(path.join(__dirname, 'public', 'css'), staticOpts));
+app.use('/js', express.static(path.join(__dirname, 'public', 'js'), staticOpts));
 // Note: /includes intentionally NOT served as static (contains server-side EJS templates)
 app.use('/uploads', express.static(path.join(__dirname, 'uploads'), staticOpts));
 app.use(session({ secret: process.env.SESSION_SECRET || ' my secret', resave: false, saveUninitialized: false, store: store }));
@@ -411,19 +423,32 @@ const server = http.createServer(app);
 
 
 
-mongoose.connect(MONGODB_URI, {
-    maxPoolSize: 20,              // allow up to 20 concurrent DB connections
+const mongoOptions = {
+    maxPoolSize: isVercel ? 5 : 20, // serverless instances each hold their own pool
     serverSelectionTimeoutMS: 5000,
     socketTimeoutMS: 45000,
-})
-    .then(result => {
-        server.listen(process.env.PORT || 3010);
-        console.log(`Server running on port ${process.env.PORT || 3010}`);
-    })
-    .catch(err => {
+};
+
+if (isVercel) {
+    // On Vercel the app runs as a serverless function: Vercel handles the HTTP
+    // server, so we just connect to MongoDB (mongoose queues queries until the
+    // connection is ready) and export the Express app.
+    mongoose.connect(MONGODB_URI, mongoOptions).catch(err => {
         console.error('MongoDB connection error:', err);
-        process.exit(1); // Also exit if MongoDB fails
     });
+} else {
+    mongoose.connect(MONGODB_URI, mongoOptions)
+        .then(result => {
+            server.listen(process.env.PORT || 3010);
+            console.log(`Server running on port ${process.env.PORT || 3010}`);
+        })
+        .catch(err => {
+            console.error('MongoDB connection error:', err);
+            process.exit(1); // Also exit if MongoDB fails
+        });
+}
+
+module.exports = app;
 
 //     // Enable Mongoose debug mode to log queries
 // mongoose.set('debug', function (collectionName, method, query, doc) {
