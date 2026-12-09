@@ -225,6 +225,9 @@ store.on('error', err => console.error('Session store error:', err));
 app.set('view engine', 'ejs');
 
 app.set('views', path.join(__dirname, 'Front-end', 'HTML'));
+// Templates include partials from Front-end/includes via relative paths, which
+// Vercel's bundler can't see. Referencing the folder here makes Vercel ship it.
+app.locals.includesDir = path.join(__dirname, 'Front-end', 'includes');
 app.locals.enableClarity = process.env.ENABLE_CLARITY === 'true';
 
 
