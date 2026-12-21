@@ -2,6 +2,8 @@
 (function () {
   // Skip entirely if user already decided
   if (/(^|;\s*)cc_consent=/.test(document.cookie)) return;
+  // Website preview screenshot (?screenshot=1): no banner, nothing stored.
+  if (window.__dlScreenshot) return;
 
   function markContainer() {
     var el = document.getElementById('cc--main');

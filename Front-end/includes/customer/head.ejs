@@ -7,8 +7,11 @@
   <link rel="stylesheet" href="/css/footer.css">
   <script src="/js/navbar.js" defer></script>
   <script nonce="<%= nonce %>">
+    // Website previews (e.g. on techparadice.com) load the page with
+    // ?screenshot=1. Skip the cookie banner there, as if "OK" was clicked.
+    window.__dlScreenshot = new URLSearchParams(location.search).get('screenshot') === '1';
     // Load cookie UI after idle so it never competes with LCP
-    (window.requestIdleCallback || function (cb) { return setTimeout(cb, 1200); })(function () {
+    if (!window.__dlScreenshot) (window.requestIdleCallback || function (cb) { return setTimeout(cb, 1200); })(function () {
       var s = document.createElement('script');
       s.src = "https://www.termsfeed.com/public/cookie-consent/4.2.0/cookie-consent.js";
       s.defer = true;
